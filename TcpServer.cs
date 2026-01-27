@@ -8,52 +8,54 @@ using System.Threading.Tasks;
 
 namespace Systemprogrammingdz2
 {
-    internal class TcpServer
+    public class TcpServer
     {
-        private readonly int TcpPort = 8080;
-        private readonly int UdpPort = 8081;
-        private readonly List<(string Address, NetworkStream Stream)> clients;
-        private UdpHandler udpHandler;
+        private int TcpPort = 8080;
+        private int UdpPort = 8081;
+        private  List<(string Address, NetworkStream Stream)> Clients;
+        private UdpHandler UdpHandler;
 
         public TcpServer()
         {
-            clients = new List<(string, NetworkStream)>();
-            udpHandler = new UdpHandler(UdpPort);
-            udpHandler.OnUserEventReceived += HandleUserEvent;
+            Clients = new List<(string, NetworkStream)>();
+            UdpHandler = new UdpHandler(UdpPort);
+            UdpHandler.OnUserEventReceived += HandleUserEvent;
         }
 
         public async Task StartAsync()
         {
-            await udpHandler.StartAsync();
+            await UdpHandler.StartAsync();
 
-            var listener = new TcpListener(IPAddress.Any, TcpPort);
-            listener.Start();
+            var Listener = new TcpListener(IPAddress.Any, TcpPort);
+            Listener.Start();
             Console.WriteLine("Сервер запущен. Ожидание клиентов...");
 
             while (true)
             {
-                using var client = await listener.AcceptTcpClientAsync();
+                using var Client = await Listener.AcceptTcpClientAsync();
                 Console.WriteLine("Клиент подключился.");
-
-                var stream = client.GetStream();
-                var remoteEndpoint = (IPEndPoint)client.Client.RemoteEndPoint;
-                AddClient(remoteEndpoint, stream);
-
-                Task.Run(() => ProcessClient(stream));
+                var Stream = Client.GetStream();
+                var RemoteEndpoint = (IPEndPoint)
+                Client.Client.RemoteEndPoint;
+                AddClient(RemoteEndpoint, Stream);
+                Task.Run(() => ProcessClient(Stream));
             }
         }
 
-        private void ProcessClient(NetworkStream stream)
+        private void ProcessClient(NetworkStream Stream)
         {
             try
             {
                 while (true)
                 {
-                    string message = ReceiveMessage(stream);
-                    if (string.IsNullOrEmpty(message)) break;
+                    string Message = ReceiveMessage(Stream);
+                    if (string.IsNullOrEmpty(Message))
+                    {
+                        break;
+                    }
 
-                    string response = $"Сервер получил: {message}";
-                    SendMessageToAllClients(response);
+                    string Response = $"Сервер получил: {Message}";
+                    SendMessageToAllClients(Response);
                 }
             }
             catch (Exception ex)
@@ -62,55 +64,55 @@ namespace Systemprogrammingdz2
             }
             finally
             {
-                RemoveClient(stream);
+                RemoveClient(Stream);
             }
         }
 
-        private void HandleUserEvent(object sender, string eventData)
+        private void HandleUserEvent(object Sender, string EventData)
         {
-            lock (clients)
+            lock (Clients)
             {
-                foreach (var client in clients)
+                foreach (var Client in Clients)
                 {
-                    SendMessage(client.Stream, eventData);
+                    SendMessage(Client.Stream, EventData);
                 }
             }
         }
 
-        private void AddClient(IPEndPoint endpoint, NetworkStream stream)
+        private void AddClient(IPEndPoint Endpoint, NetworkStream Stream)
         {
-            lock (clients)
+            lock (Clients)
             {
-                clients.Add((endpoint.Address.ToString(), stream));
+                Clients.Add((Endpoint.Address.ToString(), Stream));
             }
         }
 
-        private void RemoveClient(NetworkStream stream)
+        private void RemoveClient(NetworkStream Stream)
         {
-            lock (clients)
+            lock (Clients)
             {
-                clients.RemoveAll(c => ReferenceEquals(c.Stream, stream));
+                Clients.RemoveAll(c => ReferenceEquals(c.Stream, Stream));
             }
         }
 
-        private void SendMessageToAllClients(string message)
+        private void SendMessageToAllClients(string Message)
         {
-            lock (clients)
+            lock (Clients)
             {
-                foreach (var client in clients)
+                foreach (var Client in Clients)
                 {
-                    SendMessage(client.Stream, message);
+                    SendMessage(Client.Stream, Message);
                 }
             }
         }
 
         private string ReceiveMessage(NetworkStream stream)
         {
-            byte[] lengthBuffer = new byte[4];
-            int bytesRead = 0;
-            while (bytesRead < 4)
+            byte[] LengthBuffer = new byte[4];
+            int BytesRead = 0;
+            while (BytesRead < 4)
             {
-                int result = stream.Read(lengthBuffer, bytesRead, 4 - bytesRead);
+                int Result = stream.Read(LengthBuffer, BytesRead, 4 - ytesRead);
                 if (result == 0) return null;
                 bytesRead += result;
             }

@@ -10,33 +10,33 @@ namespace Systemprogrammingdz2
 {
     internal sealed class Udps : IDisposable
     {
-        private readonly UdpClient _udpClient;
-        private bool _isRunning;
+        private  UdpClient UdpClient;
+        private bool Running;
 
         public event EventHandler<string>? OnUserEventReceived;
 
         public Udps(int port)
         {
-            _udpClient = new UdpClient(port);
-            _isRunning = true;
+            UdpClient = new UdpClient(port);
+            Running = true;
         }
 
         public async Task StartAsync()
         {
             await Task.Run(() =>
             {
-                while (_isRunning)
+                while (Running)
                 {
                     try
                     {
-                        IPEndPoint remoteEP = new IPEndPoint(IPAddress.Any, 0);
-                        var receivedData = _udpClient.Receive(ref remoteEP);
+                        IPEndPoint RemoteEP = new IPEndPoint(IPAddress.Any, 0);
+                        var receivedData = UdpClient.Receive(ref RemoteEP);
                         var message = Encoding.UTF8.GetString(receivedData);
                         OnUserEventReceived?.Invoke(this, message);
                     }
                     catch (SocketException se)
                     {
-                        Console.WriteLine($"UDP error: {se.Message}");
+                        Console.WriteLine($"UDP ошибка: {se.Message}");
                     }
                 }
             });
@@ -44,10 +44,13 @@ namespace Systemprogrammingdz2
 
         public void Stop()
         {
-            _isRunning = false;
-            _udpClient.Close();
+            Running = false;
+            UdpClient.Close();
         }
 
-        public void Dispose() => Stop();
+        public void Dispose()
+        {
+           Stop();
+        }
     }
 }

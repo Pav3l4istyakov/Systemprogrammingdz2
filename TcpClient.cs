@@ -8,22 +8,21 @@ using System.Threading.Tasks;
 
 namespace Systemprogrammingdz2
 {
-    internal class TcpClient
+    public class TcpClient
     {
-        private readonly string ServerIp = "127.0.0.1";
-        private readonly int TcpPort = 8080;
-        private readonly int UdpPort = 8081;
-        private UdpClient udpClient;
+        private string ServerIp = "127.0.0.1";
+        private int TcpPort = 8080;
+        private int UdpPort = 8081;
+        private UdpClient UdpClient;
 
         public void Connect()
         {
-            udpClient = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));
-
-            using (var tcpClient = new System.Net.Sockets.TcpClient(ServerIp, TcpPort))
+            UdpClient = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));
+            using (var TcpClient = new System.Net.Sockets.TcpClient(ServerIp, TcpPort))
             {
                 try
                 {
-                    var stream = tcpClient.GetStream();
+                    var Stream = TcpClient.GetStream();
                     NotifyServer("ONLINE");
 
                     Console.WriteLine("Подключено к серверу. Введите сообщение (или 'exit' для выхода):");
@@ -31,11 +30,15 @@ namespace Systemprogrammingdz2
                     while (true)
                     {
                         string input = Console.ReadLine();
-                        if (input.Equals("exit", StringComparison.OrdinalIgnoreCase)) break;
+                        if (input.Equals("exit", StringComparison.OrdinalIgnoreCase))
 
-                        SendMessage(stream, input);
-                        string response = ReceiveMessage(stream);
-                        if (string.IsNullOrEmpty(response)) break;
+                        SendMessage(Stream, input);
+                        string response = ReceiveMessage(Stream);
+                        if (string.IsNullOrEmpty(response))
+                        {
+                            break;
+                        }
+                        
 
                         Console.WriteLine($"Ответ сервера: {response}");
                     }
@@ -47,60 +50,65 @@ namespace Systemprogrammingdz2
                 finally
                 {
                     NotifyServer("OFFLINE");
-                    tcpClient.Close();
-                    udpClient.Dispose();
+                    TcpClient.Close();
+                    UdpClient.Dispose();
                     Console.WriteLine("Соединение закрыто.");
                 }
             }
         }
 
        
-        private void NotifyServer(string status)
+        private void NotifyServer(string Status)
         {
-            var username = Environment.UserName;
-            var notification = $"{username}: {status}";
-            var data = Encoding.UTF8.GetBytes(notification);
-            udpClient.Send(data, data.Length, new IPEndPoint(IPAddress.Parse(ServerIp), UdpPort));
+            var Username = Environment.UserName;
+            var Notification = $"{Username}: {Status}";
+            var Data = Encoding.UTF8.GetBytes(Notification);
+            UdpClient.Send(Data, Data.Length, new IPEndPoint(IPAddress.Parse(ServerIp), UdpPort));
         }
 
         
-        private void SendMessage(NetworkStream stream, string message)
+        private void SendMessage(NetworkStream Stream, string Message)
         {
-            byte[] messageBytes = Encoding.UTF8.GetBytes(message);
-            byte[] lengthPrefix = BitConverter.GetBytes(messageBytes.Length);
+            byte[] MessageBytes = Encoding.UTF8.GetBytes(Message);
+            byte[] LengthPrefix = BitConverter.GetBytes(MessageBytes.Length);
 
-            stream.Write(lengthPrefix, 0, 4); 
-            stream.Write(messageBytes, 0, messageBytes.Length); 
+            Stream.Write(LengthPrefix, 0, 4); 
+            Stream.Write(MessageBytes, 0, MessageBytes.Length); 
         }
 
         
-        private string ReceiveMessage(NetworkStream stream)
+        private string ReceiveMessage(NetworkStream Stream)
         {
-            byte[] lengthBuffer = new byte[4]; 
-            int bytesRead = 0;
-            while (bytesRead < 4)
+            byte[] LengthBuffer = new byte[4]; 
+            int BytesRead = 0;
+            while (BytesRead < 4)
             {
-                int result = stream.Read(lengthBuffer, bytesRead, 4 - bytesRead);
-                if (result == 0) return null;
-                bytesRead += result;
+                int Result = Stream.Read(LengthBuffer, BytesRead, 4 - BytesRead);
+                if (Result == 0)
+                {
+                    return null;
+                } 
+                BytesRead += Result;
             }
 
-            int messageLength = BitConverter.ToInt32(lengthBuffer, 0);
-            if (messageLength <= 0 || messageLength > 10 * 1024 * 1024)
+            int MessageLength = BitConverter.ToInt32(LengthBuffer, 0);
+            if (MessageLength <= 0 || MessageLength > 10 * 1024 * 1024)
             {
                 throw new InvalidOperationException("Некорректная длина сообщения.");
             }
 
-            byte[] messageBuffer = new byte[messageLength];
-            bytesRead = 0;
-            while (bytesRead < messageLength)
+            byte[] MessageBuffer = new byte[MessageLength];
+            BytesRead = 0;
+            while (BytesRead < MessageLength)
             {
-                int result = stream.Read(messageBuffer, bytesRead, messageLength - bytesRead);
-                if (result == 0) return null;
-                bytesRead += result;
+                int Result = Stream.Read(MessageBuffer, BytesRead, MessageLength - BytesRead);
+                if (Result == 0) {
+                    return null;
+                }
+                BytesRead += Result;
             }
 
-            return Encoding.UTF8.GetString(messageBuffer);
+            return Encoding.UTF8.GetString(MessageBuffer);
         }
     }
 }
